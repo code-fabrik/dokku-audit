@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Logs every dokku command to syslog with the tag dokku-audit, so it lands in the journal.
+# Trigger args: SSH_USER SSH_NAME COMMAND [ARGS...]. SSH_NAME is the key name given to ssh-keys:add.
+# Always exits 0: dokku refuses the command if any user-auth trigger fails.
+
+SSH_USER="$1" SSH_NAME="$2"
+shift 2
+
+# These take a password as a plain argument.
+case "$1" in
+  registry:login | git:auth) set -- "$1" "$2" "[redacted]" ;;
+esac
+
+# Keep secrets out of the log: cut every argument after its first "=" (config:set KEY=value, --env KEY=value).
+# ponytail: also hides harmless values like ps:scale web=2; whitelist commands if those are needed
+args=()
+for arg in "$@"; do
+  [[ $arg == *=* ]] && arg="${arg%%=*}=[redacted]"
+  args+=("$arg")
+done
+
+from="${SSH_CLIENT%% *}"
+logger -t dokku-audit -- "user=$SSH_USER key=$SSH_NAME from=${from:-local} cmd=${args[*]}"
+exit 0

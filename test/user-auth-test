@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Runs the user-auth trigger with a fake logger and checks the logged line and the exit code.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+fake="$(mktemp -d)"
+trap 'rm -rf "$fake"' EXIT
+printf '#!/bin/sh\necho "$4"\nexit 1\n' > "$fake/logger" # prints the message, then fails like a broken syslog
+chmod +x "$fake/logger"
+
+check() {
+  local expected="$1" client="$2"
+  shift 2
+  local actual
+  actual="$(env -i PATH="$fake:$PATH" SSH_CLIENT="$client" "$root/user-auth" "$@")" || { echo "FAIL (exit $?): $*"; exit 1; }
+  [[ $actual == "$expected" ]] || { printf 'FAIL: %s\n  expected: %s\n  actual:   %s\n' "$*" "$expected" "$actual"; exit 1; }
+}
+
+check "user=dokku key=lukas from=1.2.3.4 cmd=ps:restart innostrom-prod" "1.2.3.4 5555 22" \
+  dokku lukas ps:restart innostrom-prod
+check "user=root key=default from=local cmd=apps:list" "" \
+  root default apps:list
+check "user=dokku key=lukas from=1.2.3.4 cmd=config:set --no-restart app FOO=[redacted] BAR=[redacted]" "1.2.3.4 5555 22" \
+  dokku lukas config:set --no-restart app FOO=secret "BAR=a b=c"
+check "user=dokku key=lukas from=1.2.3.4 cmd=docker-options:add app deploy --env TOKEN=[redacted]" "1.2.3.4 5555 22" \
+  dokku lukas docker-options:add app deploy "--env TOKEN=secret --env X=y"
+check "user=dokku key=lukas from=1.2.3.4 cmd=registry:login ghcr.io [redacted]" "1.2.3.4 5555 22" \
+  dokku lukas registry:login ghcr.io someone hunter2
+check "user=dokku key=lukas from=1.2.3.4 cmd=git:auth github.com [redacted]" "1.2.3.4 5555 22" \
+  dokku lukas git:auth github.com someone hunter2
+
+echo ok

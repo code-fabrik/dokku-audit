@@ -9,7 +9,7 @@ dokku-audit: user=dokku key=lukas from=213.55.218.141 cmd=config:set innostrom-p
 - `user`: `dokku` over `ssh dokku@host`, the login user for commands run on the server
 - `key`: the key name given to `dokku ssh-keys:add`; `default` for commands run on the server
 - `from`: client IP from `SSH_CLIENT`, `local` without one
-- `cmd`: the command, with everything after an `=` in an argument cut, and the password of `registry:login` and `git:auth` removed. Other arguments are logged as they are, so a secret passed to e.g. `run` ends up in the log.
+- `cmd`: the command, with everything after an `=` in an argument cut, and the secrets of `registry:login`, `git:auth`, `*:backup-auth` and `*:backup-set-encryption` removed. Other arguments are logged as they are, so a secret passed to e.g. `run` ends up in the log.
 
 It hooks into dokku's `user-auth` trigger and never blocks a command.
 

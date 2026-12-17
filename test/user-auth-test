@@ -28,5 +28,9 @@ check "user=dokku key=lukas from=1.2.3.4 cmd=registry:login ghcr.io [redacted]" 
   dokku lukas registry:login ghcr.io someone hunter2
 check "user=dokku key=lukas from=1.2.3.4 cmd=git:auth github.com [redacted]" "1.2.3.4 5555 22" \
   dokku lukas git:auth github.com someone hunter2
+check "user=root key=default from=local cmd=postgres:backup-set-encryption db [redacted]" "" \
+  root default postgres:backup-set-encryption db hunter2
+check "user=root key=default from=local cmd=redis:backup-auth cache [redacted]" "" \
+  root default redis:backup-auth cache AKIAKEY secretkey eu-central-1
 
 echo ok

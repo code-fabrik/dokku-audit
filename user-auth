@@ -6,9 +6,10 @@
 SSH_USER="$1" SSH_NAME="$2"
 shift 2
 
-# These take a password as a plain argument.
+# These take secrets as plain arguments after the first one (<service> or <server>/<host>).
+# *:backup-* covers the datastore plugins (postgres, mysql, redis, ...).
 case "$1" in
-  registry:login | git:auth) set -- "$1" "$2" "[redacted]" ;;
+  registry:login | git:auth | *:backup-auth | *:backup-set-encryption) set -- "$1" "$2" "[redacted]" ;;
 esac
 
 # Keep secrets out of the log: cut every argument after its first "=" (config:set KEY=value, --env KEY=value).
